@@ -22,6 +22,7 @@ enum SelfTest {
         activePaneChecks()
         glyphChecks()
         fontChecks()
+        accentChecks()
         demoChecks()
         localizationChecks()
         dragPayloadChecks()
@@ -401,6 +402,34 @@ enum SelfTest {
         Fonts.current = FontPreferences(uiFamily: "Menlo", uiSizeDelta: 0,
                                         terminalFamily: nil, terminalSize: 12)
         expect(Fonts.ui(size: 12, weight: .regular)?.familyName, "Menlo", "고른 인터페이스 폰트가 적용됨")
+    }
+
+    private static func accentChecks() {
+        section("강조 색")
+        expect(Accent(hex: "#b6ff2e")?.hex, "B6FF2E", "16진수 왕복")
+        expectTrue(Accent(hex: "B6FF2") == nil && Accent(hex: "+1FF2E") == nil && Accent(hex: "ZZZZZZ") == nil,
+                   "잘못된 값은 거부")
+        expect(Accent(color: Accent.standard.fill)?.hex, Accent.standard.hex, "색 선택기 왕복")
+        expectTrue(Accent.standard.prefersBlackText, "네온 라임 위에는 검은 글자")
+        expectTrue(Accent(hex: "0000FF")!.prefersBlackText == false, "진한 파랑 위에는 흰 글자")
+        expectTrue(1.05 / (Accent(hex: "FFFFFF")!.darkenedForWhite.luminance + 0.05) >= 2.6,
+                   "흰 배경의 선은 흰색을 골라도 보임")
+        MainActor.assumeIsolated {
+            // Demo mode, so none of this reaches the real preferences.
+            Demo.isOn = true
+            defer { Demo.isOn = false }
+            let model = AppModel()
+            model.customAccents = []
+            let orange = Accent(hex: "FF8800")!
+            model.addCustomAccent(orange)
+            model.addCustomAccent(orange)
+            model.addCustomAccent(.standard)
+            expect(model.customAccents.map(\.hex), ["FF8800"], "같은 색과 기본 제공 색은 다시 추가되지 않음")
+            model.accent = orange
+            model.removeCustomAccent(orange)
+            expectTrue(model.customAccents.isEmpty && model.accent == .standard,
+                       "쓰던 색을 지우면 기본 색으로 돌아감")
+        }
     }
 
     private static func demoChecks() {

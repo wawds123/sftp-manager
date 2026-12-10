@@ -30,6 +30,8 @@ struct FilePaneView: View {
     @State private var editingPath = false
     @State private var isDropTargeted = false
     @FocusState private var listFocused: Bool
+    @Environment(\.appAccent) private var accent
+    @Environment(\.colorScheme) private var colorScheme
     /// The pane's width, which decides how many metadata columns fit beside
     /// the name.
     @State private var paneWidth: CGFloat = 0
@@ -60,7 +62,7 @@ struct FilePaneView: View {
             // Doubles as the drop target ring and the "this pane has focus"
             // marker, so the two never fight over the same border.
             RoundedRectangle(cornerRadius: Style.paneCorner)
-                .strokeBorder(Color.accentColor.opacity(isDropTargeted ? 1 : 0.45),
+                .strokeBorder(accent.line(colorScheme).opacity(isDropTargeted ? 1 : 0.55),
                               lineWidth: isDropTargeted ? 3 : (isActive ? 1.5 : 0))
                 .allowsHitTesting(false)
         }
@@ -184,8 +186,7 @@ struct FilePaneView: View {
                 .help(L.downloadHelp)
             }
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.small)
+        .buttonStyle(AccentButtonStyle())
     }
 
     // MARK: - Content
@@ -216,14 +217,21 @@ struct FilePaneView: View {
                             })
                             .onDrag { makeDragProvider(for: item) }
                             .contextMenu { contextMenu(for: item) }
+                            .background(HideSystemSelection())
                             .tag(item.id)
                             // Striped by hand: the list style's own stripes
                             // carry on below the last file and fill an
                             // almost-empty folder with placeholder bars.
                             .listRowBackground(
-                                RoundedRectangle(cornerRadius: 5)
-                                    .fill(index.isMultiple(of: 2) ? Color.clear : Color.primary.opacity(0.035))
-                                    .padding(.horizontal, Style.listRowStripeInset)
+                                Group {
+                                    if pane.selection.contains(item.id) {
+                                        SelectedRowBackground(isFocused: listFocused)
+                                    } else {
+                                        RoundedRectangle(cornerRadius: 5)
+                                            .fill(index.isMultiple(of: 2) ? Color.clear : Color.primary.opacity(0.035))
+                                    }
+                                }
+                                .padding(.horizontal, Style.listRowStripeInset)
                             )
                     }
                 }

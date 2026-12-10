@@ -10,6 +10,7 @@ struct SFTPManagerApp: App {
         WindowGroup("SFTP Manager") {
             ContentView()
                 .environmentObject(model)
+                .environment(\.appAccent, model.accent)
                 .frame(minWidth: 1020, minHeight: 620)
                 // Strings come from `L` and fonts from `Style`, neither of
                 // which is observable, so the whole tree is rebuilt when either
@@ -80,6 +81,7 @@ struct SFTPManagerApp: App {
         Window(L.menuHelp, id: "help") {
             HelpView()
                 .environmentObject(model)
+                .environment(\.appAccent, model.accent)
                 .id(model.uiIdentity)
         }
         .defaultSize(width: 820, height: 580)
@@ -96,6 +98,7 @@ struct SFTPManagerApp: App {
         Settings {
             SettingsView()
                 .environmentObject(model)
+                .environment(\.appAccent, model.accent)
                 .id(model.language)
         }
     }

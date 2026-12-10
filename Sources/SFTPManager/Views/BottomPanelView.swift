@@ -25,21 +25,14 @@ struct BottomPanelView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Picker("", selection: Binding(
+            AccentTabs(selection: Binding(
                 get: { model.bottomTab },
                 // Picking the tab has to start the shell, not just reveal an
                 // empty panel.
                 set: { tab in
                     if tab == .terminal { model.showTerminalTab() } else { model.bottomTab = tab }
                 }
-            )) {
-                ForEach(BottomTab.allCases) { tab in
-                    Label(tab.label, systemImage: tab.symbol).tag(tab)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            ))
 
             // Exactly one `Spacer` in the whole header. Two would split the
             // slack evenly and let a long shell title push the buttons right;
@@ -77,6 +70,7 @@ struct BottomPanelView: View {
     private var transferStatus: some View {
         if model.activeTransferCount > 0 {
             ProgressView(value: model.overallProgress)
+                .progressViewStyle(AccentProgressStyle())
                 .frame(width: 140)
             Text(L.remainingItems(model.activeTransferCount))
                 .font(Style.footnote)

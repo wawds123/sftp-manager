@@ -65,6 +65,8 @@ struct ConnectionSidebar: View {
     /// Width of the folded sidebar: an icon and an initial per server.
     static let railWidth: CGFloat = 64
 
+    @FocusState private var listFocused: Bool
+
     private var collapsed: Bool { model.sidebarCollapsed }
 
     var body: some View { content }
@@ -92,6 +94,7 @@ struct ConnectionSidebar: View {
                         // built-in click-to-select, so selection is driven here.
                         .simultaneousGesture(TapGesture(count: 1).onEnded {
                             model.selectedConnectionID = connection.id
+                            listFocused = true
                         })
                         .simultaneousGesture(TapGesture(count: 2).onEnded {
                             model.selectedConnectionID = connection.id
@@ -107,10 +110,22 @@ struct ConnectionSidebar: View {
                             Divider()
                             Button(L.delete, role: .destructive) { model.deleteConnection(connection.id) }
                         }
+                        .background(HideSystemSelection())
                         .tag(connection.id)
+                        .listRowBackground(
+                            Group {
+                                if model.selectedConnectionID == connection.id {
+                                    SelectedRowBackground(isFocused: listFocused, cornerRadius: 8)
+                                } else {
+                                    Color.clear
+                                }
+                            }
+                            .padding(.horizontal, 10)
+                        )
                     }
                 }
             }
+            .focused($listFocused)
             .listStyle(.sidebar)
             // The sidebar style lays its own translucent material, tinted by
             // whatever is behind the window, over the box ContentView draws;
@@ -212,8 +227,7 @@ struct ConnectionSidebar: View {
                     } label: {
                         Label(L.connect, systemImage: "bolt.fill")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
+                    .buttonStyle(AccentButtonStyle())
                     .disabled(model.selectedConnectionID == nil || model.status.isBusy)
                 }
             }
@@ -241,6 +255,7 @@ private struct CollapsedConnectionRow: View {
                 .frame(width: 16)
             Text(initial)
                 .font(Style.itemName)
+                .foregroundStyle(Color.primary)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
@@ -262,6 +277,7 @@ private struct ConnectionRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(connection.displayName)
                     .font(Style.itemName)
+                    .foregroundStyle(Color.primary)
                     .lineLimit(1)
                 Text(connection.subtitle)
                     .font(Style.caption)

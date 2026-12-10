@@ -90,6 +90,15 @@ final class AppModel: ObservableObject {
         didSet { applyFonts(); savePreferences() }
     }
 
+    /// Reaches the views through the environment (`\.appAccent`).
+    @Published var accent = Accent.standard {
+        didSet { savePreferences() }
+    }
+    /// Colours the user added next to the built-in ones, oldest first.
+    @Published var customAccents: [Accent] = [] {
+        didSet { savePreferences() }
+    }
+
     /// Everything a view would have to be rebuilt for: the strings it draws and
     /// the interface font it draws them in. The terminal font is deliberately
     /// absent — it is pushed to the live shell instead of rebuilding the tree.

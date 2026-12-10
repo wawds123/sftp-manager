@@ -6,6 +6,7 @@ import SwiftUI
 /// real window controller and renders as an empty page in the offscreen
 /// `--snapshot` harness, which would leave this window unverifiable.
 struct HelpView: View {
+    @Environment(\.appAccent) private var accent
     @EnvironmentObject private var model: AppModel
     @State private var selected: String
 
@@ -43,9 +44,9 @@ struct HelpView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(topic.id == selected ? Color.accentColor : .clear)
+                                    .fill(topic.id == selected ? accent.fill : .clear)
                             )
-                            .foregroundStyle(topic.id == selected ? Color.white : Color.primary)
+                            .foregroundStyle(topic.id == selected ? accent.onFill : Color.primary)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

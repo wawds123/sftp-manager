@@ -503,6 +503,21 @@ enum L {
         t("\(bytes)바이트", bytes == 1 ? "1 byte" : "\(bytes) bytes")
     }
 
+    static var accentSection: String { t("강조 색", "Accent Color") }
+    static var accentCustom: String { t("직접 고르기", "Custom") }
+    static var accentAdd: String { t("목록에 추가", "Add to List") }
+    static var accentRemove: String { t("목록에서 삭제", "Remove from List") }
+    static var accentFooter: String {
+        t("선택한 서버와 파일, 활성 탭, 주요 버튼, 진행 막대에 쓰입니다. 파일 아이콘은 바뀌지 않습니다.",
+          "Used for the selected server and files, the active tab, primary buttons and progress bars. File icons keep their own colors.")
+    }
+    static var accentLime: String { t("네온 라임", "Neon Lime") }
+    static var accentMint: String { t("민트", "Mint") }
+    static var accentCyan: String { t("시안", "Cyan") }
+    static var accentPink: String { t("핫핑크", "Hot Pink") }
+    static var accentYellow: String { t("옐로", "Yellow") }
+    static var accentBlue: String { t("블루", "Blue") }
+
     static var languageLabel: String { t("언어", "Language") }
     static var languageFooter: String {
         t("고른 언어가 바로 적용됩니다. 앱을 다시 실행할 필요는 없습니다.",

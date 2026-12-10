@@ -36,9 +36,9 @@ struct SettingsView: View {
                 .tabItem { Label(L.settingsAbout, systemImage: "info.circle") }
                 .tag(Tab.about)
         }
-        // Tall enough for the longest tab (fonts) to show its last control
+        // Tall enough for the longest tab (general) to show its last control
         // without scrolling; the rest simply have room to spare.
-        .frame(width: 560, height: 520)
+        .frame(width: 560, height: 620)
     }
 }
 
@@ -76,6 +76,8 @@ private struct GeneralSettings: View {
                     .foregroundStyle(.secondary)
             }
 
+            AccentSection()
+
             Section(L.sectionConnection) {
                 LabeledContent(L.password) {
                     Text(L.notStored)
@@ -87,6 +89,77 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// The accent colour: the built-in ones, plus any the user has added.
+private struct AccentSection: View {
+    @EnvironmentObject private var model: AppModel
+
+    private var picked: Binding<Color> {
+        Binding(
+            get: { model.accent.fill },
+            set: { if let accent = Accent(color: $0) { model.accent = accent } }
+        )
+    }
+
+    var body: some View {
+        Section {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 28, maximum: 28), spacing: 6)],
+                      alignment: .leading, spacing: 6) {
+                ForEach(Accent.presets, id: \.accent.hex) { preset in
+                    swatch(preset.accent, name: preset.name)
+                }
+                ForEach(model.customAccents, id: \.hex) { accent in
+                    swatch(accent, name: "#\(accent.hex)")
+                        .contextMenu {
+                            Button(L.accentRemove, role: .destructive) { model.removeCustomAccent(accent) }
+                        }
+                }
+            }
+            LabeledContent(L.accentCustom) {
+                HStack(spacing: 8) {
+                    Text(verbatim: "#\(model.accent.hex)")
+                        .font(Style.rowMono)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                    ColorPicker(L.accentCustom, selection: picked, supportsOpacity: false)
+                        .labelsHidden()
+                    // One or the other: a colour already in the list can only
+                    // be taken out, and a built-in one not even that.
+                    if model.customAccents.contains(model.accent) {
+                        Button(L.accentRemove) { model.removeCustomAccent(model.accent) }
+                    } else {
+                        Button(L.accentAdd) { model.addCustomAccent(model.accent) }
+                            .disabled(model.accent.isPreset)
+                    }
+                }
+                .fixedSize()
+            }
+        } header: {
+            Text(L.accentSection)
+        } footer: {
+            Text(L.accentFooter)
+                .font(Style.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func swatch(_ accent: Accent, name: String) -> some View {
+        let isOn = model.accent == accent
+        return Button { model.accent = accent } label: {
+            Circle()
+                .fill(accent.fill)
+                .overlay(Circle().strokeBorder(Color.primary.opacity(0.15)))
+                .padding(4)
+                .overlay(Circle().strokeBorder(Color.primary.opacity(isOn ? 0.8 : 0), lineWidth: 2))
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(name)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

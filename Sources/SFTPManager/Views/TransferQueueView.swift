@@ -43,13 +43,15 @@ struct TransferQueueView: View {
 
 private struct TransferRow: View {
     let item: TransferItem
+    @Environment(\.appAccent) private var accent
+    @Environment(\.colorScheme) private var colorScheme
 
     private var stateColor: Color {
         switch item.state {
         case .completed: return .green
         case .failed: return .red
         case .cancelled, .skipped: return .orange
-        case .running: return .accentColor
+        case .running: return accent.line(colorScheme)
         case .queued: return .secondary
         }
     }
@@ -102,6 +104,7 @@ private struct TransferRow: View {
             if item.state == .running {
                 HStack(spacing: 8) {
                     ProgressView(value: item.fraction)
+                        .progressViewStyle(AccentProgressStyle())
                     // The bar alone makes people estimate; the number is what
                     // they were estimating.
                     Text(percent)

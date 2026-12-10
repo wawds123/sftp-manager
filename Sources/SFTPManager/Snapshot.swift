@@ -28,6 +28,7 @@ enum Snapshot {
     private static func appRoot(_ model: AppModel) -> some View {
         ContentView()
             .environmentObject(model)
+            .environment(\.appAccent, model.accent)
             .frame(minWidth: 1020, minHeight: 620)
     }
 
@@ -74,6 +75,11 @@ enum Snapshot {
         let demo = arguments.contains("--demo")
         if demo { SampleWorkspace.install(into: model) }
         if arguments.contains("--collapsed") { model.sidebarCollapsed = true }
+        if let a = arguments.firstIndex(of: "--accent"), a + 1 < arguments.count,
+           let parsed = Accent(hex: arguments[a + 1]) {
+            model.accent = parsed
+            model.addCustomAccent(parsed)
+        }
         // Set before any view is built, so the whole tree reads this language.
         if let g = arguments.firstIndex(of: "--lang"), g + 1 < arguments.count,
            let parsed = AppLanguage(rawValue: arguments[g + 1]) {
@@ -152,8 +158,10 @@ enum Snapshot {
                let parsed = SettingsView.Tab(rawValue: arguments[t + 1]) {
                 tab = parsed
             }
-            hosting = NSHostingView(rootView: SettingsView(initialTab: tab).environmentObject(model))
-            size = NSSize(width: 560, height: 520)
+            hosting = NSHostingView(rootView: SettingsView(initialTab: tab)
+                .environmentObject(model)
+                .environment(\.appAccent, model.accent))
+            size = NSSize(width: 560, height: 620)
         case "sidebar":
             hosting = NSHostingView(rootView: ConnectionSidebar().environmentObject(model))
             size = NSSize(width: 260, height: 420)
@@ -247,6 +255,19 @@ enum Snapshot {
             for holder in views(in: root, classNameContains: "ContentHolderView") {
                 holder.appearance = NSAppearance(named: .darkAqua)
             }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        }
+
+        // `--focused` draws list selections as they look with keyboard focus,
+        // which an offscreen window never has.
+        if arguments.contains("--focused"), let root = window.contentView {
+            for row in views(in: root, classNameContains: "RowView") {
+                (row as? NSTableRowView)?.isEmphasized = true
+            }
+            // Only one list can hold keyboard focus; the others show how a
+            // selection looks without it.
+            let tables = views(in: root, classNameContains: "TableView").compactMap { $0 as? NSTableView }
+            if tables.count > 1 { window.makeFirstResponder(tables[1]) }
             RunLoop.main.run(until: Date().addingTimeInterval(0.2))
         }
 

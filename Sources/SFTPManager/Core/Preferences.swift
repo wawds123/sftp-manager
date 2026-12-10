@@ -43,6 +43,8 @@ enum PreferenceKey {
     static let uiFontSizeDelta = "uiFontSizeDelta"
     static let terminalFontFamily = "terminalFontFamily"
     static let terminalFontSize = "terminalFontSize"
+    static let accent = "accentColorHex"
+    static let customAccents = "customAccentHexes"
 }
 
 extension AppModel {
@@ -107,6 +109,25 @@ extension AppModel {
         uiFontSizeDelta = fonts.uiSizeDelta
         terminalFontSize = fonts.terminalSize
         Fonts.current = fonts
+        if let stored = defaults.string(forKey: PreferenceKey.accent), let value = Accent(hex: stored) {
+            accent = value
+        }
+        for accent in (defaults.stringArray(forKey: PreferenceKey.customAccents) ?? []).compactMap(Accent.init(hex:)) {
+            addCustomAccent(accent)
+        }
+    }
+
+    /// Adds a colour to the list once; the built-in ones are already there.
+    func addCustomAccent(_ accent: Accent) {
+        guard !accent.isPreset, !customAccents.contains(accent) else { return }
+        customAccents.append(accent)
+    }
+
+    /// Takes a colour out of the list, and falls back to the default if it was
+    /// the one in use.
+    func removeCustomAccent(_ accent: Accent) {
+        customAccents.removeAll { $0 == accent }
+        if self.accent == accent { self.accent = .standard }
     }
 
     func savePreferences() {
@@ -129,12 +150,16 @@ extension AppModel {
         defaults.set(terminalFontSize, forKey: PreferenceKey.terminalFontSize)
         set(uiFontFamily, forKey: PreferenceKey.uiFontFamily, in: defaults)
         set(terminalFontFamily, forKey: PreferenceKey.terminalFontFamily, in: defaults)
+        // Only a deliberate choice is stored, so a later change of the default
+        // still reaches everyone who never made one.
+        set(accent == .standard ? nil : accent.hex, forKey: PreferenceKey.accent, in: defaults)
+        defaults.set(customAccents.map(\.hex), forKey: PreferenceKey.customAccents)
     }
 
-    /// "No family chosen" is the absence of the key, not an empty string, so a
+    /// "Nothing chosen" is the absence of the key, not an empty string, so a
     /// later default can still be told apart from a deliberate choice.
-    private func set(_ family: String?, forKey key: String, in defaults: UserDefaults) {
-        if let family { defaults.set(family, forKey: key) } else { defaults.removeObject(forKey: key) }
+    private func set(_ value: String?, forKey key: String, in defaults: UserDefaults) {
+        if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
     }
 
     /// Pushes the four font choices into `Fonts`, which is what `Style` and the
@@ -191,6 +216,7 @@ extension AppModel {
             PreferenceKey.editPollInterval, PreferenceKey.panelHeight,
             PreferenceKey.uiFontFamily, PreferenceKey.uiFontSizeDelta,
             PreferenceKey.terminalFontFamily, PreferenceKey.terminalFontSize,
+            PreferenceKey.accent, PreferenceKey.customAccents,
         ] {
             defaults.removeObject(forKey: key)
         }
@@ -205,6 +231,8 @@ extension AppModel {
         pipelineDepth = 64
         editPollInterval = 1.0
         transferPanelHeight = nil
+        accent = .standard
+        customAccents = []
         resetFonts()
     }
 
