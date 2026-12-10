@@ -12,7 +12,7 @@ struct AboutView: View {
     static let authorEmail = "wawds123@gmail.com"
 
     static var version: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.2"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.3"
     }
 
     private var icon: NSImage? {

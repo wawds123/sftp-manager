@@ -4,7 +4,7 @@
 
 ![macOS](https://img.shields.io/badge/macOS-15%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-6.x-F05138?logo=swift&logoColor=white)
-![Version](https://img.shields.io/badge/version-0.0.2%20pre--release-orange)
+![Version](https://img.shields.io/badge/version-0.0.3%20pre--release-orange)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 ![UI](https://img.shields.io/badge/UI-English%20·%20한국어-8A2BE2)
 
@@ -167,7 +167,7 @@ These are the defaults; Settings › Shortcuts changes or removes any of them ex
 ## 🧰 Development and build
 
 **Building from source is the recommended way to install this.** There is a
-[0.0.2 preview build](https://github.com/wawds123/sftp-manager/releases/tag/v0.0.2) (universal, 9.2 MB)
+[0.0.3 preview build](https://github.com/wawds123/sftp-manager/releases/tag/v0.0.3) (universal, 9.2 MB)
 for convenience, but it is ad-hoc signed rather than notarized, so macOS quarantines it on download and
 you have to clear that by hand (→ [notes for macOS](#macos)). Building it yourself skips all of that.
 
