@@ -10,6 +10,10 @@ import AppKit
 /// be placed in the title bar reliably.
 struct SidebarFoldButton: View {
     @EnvironmentObject private var model: AppModel
+    /// The window's theme, handed in. The title bar's own `colorScheme` can't be
+    /// used: macOS 26 switches it on its own, and the icon then came out black
+    /// on a dark title bar or white on a light one.
+    let isDark: Bool
 
     var body: some View {
         Button {
@@ -17,10 +21,11 @@ struct SidebarFoldButton: View {
         } label: {
             Image(systemName: "sidebar.left")
                 .font(.system(size: 15))
+                .foregroundStyle((isDark ? Color.white : .black).opacity(0.8))
                 .frame(width: 30, height: 26)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .help(model.sidebarCollapsed ? L.expandSidebar : L.collapseSidebar)
     }
 }
@@ -30,11 +35,16 @@ struct SidebarFoldButton: View {
 struct SidebarFoldAccessory: NSViewRepresentable {
     let model: AppModel
 
-    func makeNSView(context: Context) -> NSView { Probe(model: model) }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func makeNSView(context: Context) -> Probe { Probe(model: model) }
+    func updateNSView(_ view: Probe, context: Context) {
+        view.isDark = context.environment.colorScheme == .dark
+        view.apply()
+    }
 
-    private final class Probe: NSView {
+    final class Probe: NSView {
         let model: AppModel
+        var isDark = false
+
         init(model: AppModel) {
             self.model = model
             super.init(frame: .zero)
@@ -43,10 +53,20 @@ struct SidebarFoldAccessory: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            guard let window,
-                  !window.titlebarAccessoryViewControllers.contains(where: { $0.identifier == Self.id })
-            else { return }
-            let host = NSHostingView(rootView: SidebarFoldButton().environmentObject(model))
+            apply()
+        }
+
+        /// Installs the button, or updates the one already there: this view is
+        /// rebuilt with the rest of the window when the language changes, the
+        /// title bar is not.
+        func apply() {
+            guard let window else { return }
+            let button = AnyView(SidebarFoldButton(isDark: isDark).environmentObject(model))
+            if let installed = window.titlebarAccessoryViewControllers.first(where: { $0.identifier == Self.id }) {
+                (installed.view as? NSHostingView<AnyView>)?.rootView = button
+                return
+            }
+            let host = NSHostingView(rootView: button)
             host.frame = NSRect(x: 0, y: 0, width: 38, height: 28)
             let accessory = NSTitlebarAccessoryViewController()
             accessory.identifier = Self.id
