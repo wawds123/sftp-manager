@@ -1,3 +1,4 @@
+import Combine
 import AppKit
 import Foundation
 import SwiftUI
@@ -140,6 +141,7 @@ final class AppModel: ObservableObject {
     var isLoadingPreferences = false
     var transferWorker: Task<Void, Never>?
     var runningTransfer: (id: UUID, task: Task<Void, Error>)?
+    private var menuStateWatcher: AnyCancellable?
 
     init() {
         loadPreferences()
@@ -162,6 +164,20 @@ final class AppModel: ObservableObject {
             Demo.install(into: self)
         } else {
             Task { await refresh(.local) }
+        }
+        // What the menu items' enabled states depend on. The selections belong
+        // to the panes, so the menu bar would not hear about them otherwise, and
+        // a disabled item's shortcut does nothing.
+        menuStateWatcher = Publishers.Merge3(
+            local.$selection.map(\.isEmpty).removeDuplicates(),
+            remote.$selection.map(\.isEmpty).removeDuplicates(),
+            $status.map(\.isConnected).removeDuplicates()
+        )
+        .dropFirst(3)
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] _ in
+            self?.objectWillChange.send()
+            self?.refreshMenus()
         }
     }
 

@@ -182,6 +182,20 @@ extension AppModel {
         terminalFontSize = FontPreferences.standard.terminalSize
     }
 
+    /// Brings the menu bar up to date now.
+    ///
+    /// SwiftUI rewrites a menu's items only when that menu is about to open.
+    /// Until then an item that has become available would still ignore its key.
+    /// Runs on the next turn, once the commands have been rebuilt.
+    func refreshMenus() {
+        guard NSApp != nil else { return }
+        DispatchQueue.main.async {
+            for menu in (NSApp.mainMenu?.items ?? []).compactMap(\.submenu) {
+                menu.delegate?.menuNeedsUpdate?(menu)
+            }
+        }
+    }
+
     func applyTheme() {
         // Guard so headless modes (--selftest) don't spin up an NSApplication.
         guard NSApp != nil else { return }
