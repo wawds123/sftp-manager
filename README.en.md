@@ -138,6 +138,7 @@ Typing `exit` ends the shell but leaves the screen in place, and `Reopen` starts
 | `⇧⌘R` | Refresh both panes |
 | `⌘↑` | Local parent folder |
 | `⇧⌘↑` | Remote parent folder |
+| `⌃⌘S` | Collapse/expand the sidebar |
 | `⌥⌘T` | Show/hide the transfer list |
 | `⌥⌘S` | Show/hide the terminal |
 

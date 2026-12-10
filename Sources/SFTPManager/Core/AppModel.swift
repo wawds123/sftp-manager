@@ -98,6 +98,8 @@ final class AppModel: ObservableObject {
     }
 
     @Published var showBottomPanel = true
+    /// The server list folded down to a narrow rail of icons and initials.
+    @Published var sidebarCollapsed = false
     @Published var bottomTab: BottomTab = .transfers
 
     // MARK: Remote shell

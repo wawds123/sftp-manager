@@ -189,6 +189,7 @@ enum HelpBook {
                 Entry(nil, t("원격 상위 폴더", "Remote parent folder"), shortcut: "⇧⌘↑"),
                 Entry(nil, t("업로드", "Upload"), shortcut: "⌘→"),
                 Entry(nil, t("다운로드", "Download"), shortcut: "⌘←"),
+                Entry(nil, t("사이드바 접기/펼치기", "Collapse or expand the sidebar"), shortcut: "⌃⌘S"),
                 Entry(nil, t("전송 목록 열기/닫기", "Show or hide transfers"), shortcut: "⌥⌘T"),
                 Entry(nil, t("터미널 열기/닫기", "Show or hide the terminal"), shortcut: "⌥⌘S"),
             ]

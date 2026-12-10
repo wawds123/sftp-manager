@@ -73,6 +73,7 @@ enum Snapshot {
         // anyone who clones the repo gets the same picture.
         let demo = arguments.contains("--demo")
         if demo { SampleWorkspace.install(into: model) }
+        if arguments.contains("--collapsed") { model.sidebarCollapsed = true }
         // Set before any view is built, so the whole tree reads this language.
         if let g = arguments.firstIndex(of: "--lang"), g + 1 < arguments.count,
            let parsed = AppLanguage(rawValue: arguments[g + 1]) {

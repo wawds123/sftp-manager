@@ -53,6 +53,11 @@ struct SFTPManagerApp: App {
                 }
             }
             CommandMenu(L.menuView) {
+                Button(model.sidebarCollapsed ? L.expandSidebar : L.collapseSidebar) {
+                    withAnimation(.snappy(duration: 0.2)) { model.sidebarCollapsed.toggle() }
+                }
+                .keyboardShortcut("s", modifiers: [.command, .control])
+                Divider()
                 Button(L.transferList) {
                     if model.showBottomPanel && model.bottomTab == .transfers {
                         model.showBottomPanel = false

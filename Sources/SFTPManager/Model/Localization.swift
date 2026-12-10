@@ -153,6 +153,8 @@ enum L {
         t("아래 + 버튼으로 SFTP 서버를 추가하세요.", "Add an SFTP server with the + button below.")
     }
     static var addServer: String { t("서버 추가", "Add server") }
+    static var collapseSidebar: String { t("사이드바 접기", "Collapse Sidebar") }
+    static var expandSidebar: String { t("사이드바 펼치기", "Expand Sidebar") }
     static var editServer: String { t("서버 편집", "Edit server") }
     static var deleteServer: String { t("서버 삭제", "Delete server") }
 

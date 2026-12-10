@@ -2,13 +2,27 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
+    /// Width of the open sidebar; the folded rail has a fixed width.
+    @State private var sidebarWidth: CGFloat = 220
+    @State private var dragStartWidth: CGFloat?
+
+    private static let sidebarRange: ClosedRange<CGFloat> = 190...320
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $sidebarVisibility) {
+        // Not a `NavigationSplitView`: on macOS 26 its sidebar is a glass panel
+        // that runs up behind the window controls, and nothing lets it start
+        // below the title bar. This one is a plain box under the toolbar.
+        HStack(spacing: 0) {
             ConnectionSidebar()
-                .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 320)
-        } detail: {
+                .frame(width: model.sidebarCollapsed ? ConnectionSidebar.railWidth : sidebarWidth)
+                .background(Color.primary.opacity(0.035), in: sidebarShape)
+                .overlay(sidebarShape.strokeBorder(Color.primary.opacity(0.09)))
+                .clipShape(sidebarShape)
+                .overlay(alignment: .trailing) { if !model.sidebarCollapsed { sidebarResizeEdge } }
+                .padding(.leading, 8)
+                .padding(.trailing, 6)
+                .padding(.bottom, 8)
+
             GeometryReader { proxy in
                 VStack(spacing: 0) {
                     HSplitView {
@@ -23,8 +37,10 @@ struct ContentView: View {
                     }
                 }
             }
-            .toolbar { toolbarContent }
         }
+        .background(Color(nsColor: .windowBackgroundColor))
+        .toolbar { toolbarContent }
+        .background(SidebarFoldAccessory(model: model))
         .sheet(item: $model.editingConnection) { connection in
             ConnectionEditorView(connection: connection)
                 .environmentObject(model)
@@ -52,11 +68,49 @@ struct ContentView: View {
         }
     }
 
+    private var sidebarShape: RoundedRectangle { RoundedRectangle(cornerRadius: 10) }
+
+    /// A thin strip on the sidebar's right edge that drags its width.
+    private var sidebarResizeEdge: some View {
+        Color.clear
+            .frame(width: 6)
+            .contentShape(Rectangle())
+            .pointerStyle(.frameResize(position: .trailing))
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { value in
+                        let start = dragStartWidth ?? sidebarWidth
+                        dragStartWidth = start
+                        let target = start + value.translation.width
+                        sidebarWidth = min(max(target, Self.sidebarRange.lowerBound),
+                                           Self.sidebarRange.upperBound)
+                    }
+                    .onEnded { _ in dragStartWidth = nil }
+            )
+    }
+
+    private var connectionStatusItem: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            ConnectionStatusLabel(status: model.status)
+        }
+    }
+
+
+    /// macOS 26 wraps every toolbar item in a shared glass capsule. Each item
+    /// here already has its own shape (or needs none), so the extra outline
+    /// is only noise.
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            StatusPill(status: model.status)
+        if #available(macOS 26, *) {
+            connectionStatusItem.sharedBackgroundVisibility(.hidden)
+            actionItems.sharedBackgroundVisibility(.hidden)
+        } else {
+            connectionStatusItem
+            actionItems
         }
+    }
+
+    private var actionItems: some ToolbarContent {
         ToolbarItemGroup {
             if !model.edits.isEmpty {
                 Menu {
@@ -86,13 +140,24 @@ struct ContentView: View {
                 .help(L.editingHelp)
             }
 
-            Picker(L.conflictPolicyLabel, selection: $model.conflictPolicy) {
-                ForEach(ConflictPolicy.allCases) { policy in
-                    Text(policy.label).tag(policy)
+            // A menu with a label of its own rather than a `.menu` picker: with
+            // the toolbar's glass turned off, the popup's bezel hugged its
+            // text on the left and could not be padded from outside.
+            Menu {
+                Picker(L.conflictPolicyLabel, selection: $model.conflictPolicy) {
+                    ForEach(ConflictPolicy.allCases) { policy in
+                        Text(policy.label).tag(policy)
+                    }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                ConflictPolicyLabel(title: model.conflictPolicy.label)
             }
-            .pickerStyle(.menu)
-            .frame(width: 130)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
             .help(L.conflictPolicyHelp)
 
             Button {
@@ -126,7 +191,31 @@ struct ContentView: View {
     }
 }
 
-struct StatusPill: View {
+/// The toolbar's conflict-policy control: the current choice and an up/down
+/// chevron inside a rounded box with room on both sides.
+private struct ConflictPolicyLabel: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .font(Style.callout)
+        .padding(.leading, 14)
+        .padding(.trailing, 10)
+        .frame(minWidth: 140, minHeight: 28)
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.1)))
+        .contentShape(RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+struct ConnectionStatusLabel: View {
     let status: ConnectionStatus
 
     private var color: Color {
@@ -158,12 +247,6 @@ struct StatusPill: View {
                 .font(Style.itemName)
                 .lineLimit(1)
         }
-        // An actual pill: in a unified toolbar the dot and the name otherwise
-        // float loose among the buttons.
-        .padding(.horizontal, 10)
-        .padding(.vertical, 3)
-        .background(Color.primary.opacity(0.06), in: Capsule())
-        .overlay(Capsule().stroke(Color.primary.opacity(0.07)))
     }
 }
 
