@@ -497,6 +497,10 @@ enum L {
         t("‘시스템 설정 따르기’를 고르면 macOS의 밝게/어둡게 설정을 그대로 씁니다.",
           "“Match System” follows the light/dark setting in macOS.")
     }
+    static func byteCount(_ bytes: UInt64) -> String {
+        t("\(bytes)바이트", bytes == 1 ? "1 byte" : "\(bytes) bytes")
+    }
+
     static var languageLabel: String { t("언어", "Language") }
     static var languageFooter: String {
         t("고른 언어가 바로 적용됩니다. 앱을 다시 실행할 필요는 없습니다.",

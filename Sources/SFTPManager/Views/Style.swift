@@ -86,16 +86,19 @@ enum Style {
 
     /// Column widths, shared by the headings and the rows so the two cannot
     /// fall out of step.
-    static let sizeColumn: CGFloat = 82
+    static let sizeColumn: CGFloat = 76
     static let dateColumn: CGFloat = 128
-    static let ownerColumn: CGFloat = 86
-    static let permissionColumn: CGFloat = 84
+    static let ownerColumn: CGFloat = 72
+    static let permissionColumn: CGFloat = 80
     /// What `.listStyle(.inset(alternatesRowBackgrounds:))` insets a row by.
     /// The column headings live outside that list and have to be padded by hand
     /// to sit over the values; these two are measured from a snapshot, not
     /// guessed.
     static let listInsetLeading: CGFloat = 13
     static let listInsetTrailing: CGFloat = 14
+    /// How far the hand-drawn row stripes sit in from the list's edges, so
+    /// they line up with the selection highlight.
+    static let listRowStripeInset: CGFloat = 8
     /// Breathing room after a right-aligned column, taken out of the column's
     /// own width so heading and row still end at the same x.
     static let columnGap: CGFloat = 10

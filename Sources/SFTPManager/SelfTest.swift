@@ -85,6 +85,17 @@ enum SelfTest {
         expect(PathUtil.parent(of: "/"), "/", "루트의 상위는 루트")
         expect(PathUtil.lastComponent(of: "/home/jack/a.txt"), "a.txt", "마지막 구성요소")
         expect(PathUtil.breadcrumbs(for: "/a/b").map(\.1), ["/", "/a", "/a/b"], "브레드크럼")
+        do {
+            let saved = Lang.current
+            Lang.current = .english
+            expectTrue(!ByteFormat.string(0).contains("바이트"), "영어 화면의 0바이트는 영어로")
+            Lang.current = .korean
+            expectTrue(ByteFormat.string(640).contains("바이트"), "한국어 화면의 바이트 표기는 한국어로")
+            expect(ByteFormat.string(999_499), "999 KB", "KB 상한")
+            expect(ByteFormat.string(999_600), "1.0 MB", "1000 KB 대신 1.0 MB")
+            expect(ByteFormat.string(18_400_000), "18.4 MB", "MB는 소수 한 자리")
+            Lang.current = saved
+        }
     }
 
     private static func sortingChecks() {

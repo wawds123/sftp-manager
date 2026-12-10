@@ -174,15 +174,25 @@ enum PathUtil {
 }
 
 enum ByteFormat {
-    private static let formatter: ByteCountFormatter = {
-        let f = ByteCountFormatter()
-        f.countStyle = .file
-        f.allowedUnits = [.useBytes, .useKB, .useMB, .useGB, .useTB]
-        return f
-    }()
-
+    /// Written out by hand so it follows the in-app language, not the system
+    /// locale: `ByteCountFormatter` printed "Zero bytes" in a Korean window on
+    /// an English Mac and "0바이트" the other way round, and `.byteCount`'s
+    /// format style says "Zero kB". Decimal units, as Finder counts them.
     static func string(_ bytes: UInt64) -> String {
-        formatter.string(fromByteCount: Int64(clamping: bytes))
+        if bytes < 1000 { return L.byteCount(bytes) }
+        let units = ["KB", "MB", "GB", "TB", "PB"]
+        var value = Double(bytes) / 1000
+        var unit = 0
+        // Move up a unit before the rounded number would read 1000.
+        while value >= (unit == 0 ? 999.5 : 999.95), unit < units.count - 1 {
+            value /= 1000
+            unit += 1
+        }
+        // Whole kilobytes, one decimal above that — what Finder shows.
+        let number = unit == 0
+            ? String(Int(value.rounded()))
+            : String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), value)
+        return "\(number) \(units[unit])"
     }
 
     static func rate(_ bytesPerSecond: Double) -> String {

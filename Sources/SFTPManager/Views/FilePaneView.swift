@@ -30,6 +30,11 @@ struct FilePaneView: View {
     @State private var editingPath = false
     @State private var isDropTargeted = false
     @FocusState private var listFocused: Bool
+    /// The pane's width, which decides how many metadata columns fit beside
+    /// the name.
+    @State private var paneWidth: CGFloat = 0
+
+    private var columns: PaneColumns { PaneColumns(width: paneWidth) }
 
     private var side: PaneSide { pane.side }
     private var isRemoteBlocked: Bool { side == .remote && !model.status.isConnected }
@@ -40,7 +45,7 @@ struct FilePaneView: View {
         VStack(spacing: 0) {
             header
             Divider()
-            ColumnHeader(pane: pane)
+            ColumnHeader(pane: pane, columns: columns)
             Divider()
             content
                 // Right-clicking empty space acts on the folder being shown.
@@ -50,6 +55,7 @@ struct FilePaneView: View {
             footer
         }
         .background(Color(nsColor: .controlBackgroundColor))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { paneWidth = $0 }
         .overlay {
             // Doubles as the drop target ring and the "this pane has focus"
             // marker, so the two never fight over the same border.
@@ -196,8 +202,8 @@ struct FilePaneView: View {
                     get: { pane.selection },
                     set: { pane.selection = $0 }
                 )) {
-                    ForEach(pane.visibleItems) { item in
-                        FileRow(item: item)
+                    ForEach(Array(pane.visibleItems.enumerated()), id: \.element.id) { index, item in
+                        FileRow(item: item, columns: columns)
                             .contentShape(Rectangle())
                             // These two gestures replace the List's own click
                             // handling, which row-level gestures/onDrag disable.
@@ -211,10 +217,18 @@ struct FilePaneView: View {
                             .onDrag { makeDragProvider(for: item) }
                             .contextMenu { contextMenu(for: item) }
                             .tag(item.id)
+                            // Striped by hand: the list style's own stripes
+                            // carry on below the last file and fill an
+                            // almost-empty folder with placeholder bars.
+                            .listRowBackground(
+                                RoundedRectangle(cornerRadius: 5)
+                                    .fill(index.isMultiple(of: 2) ? Color.clear : Color.primary.opacity(0.035))
+                                    .padding(.horizontal, Style.listRowStripeInset)
+                            )
                     }
                 }
                 .focused($listFocused)
-                .listStyle(.inset(alternatesRowBackgrounds: true))
+                .listStyle(.inset)
                 .onDeleteCommand { model.promptDelete(side) }
                 .onKeyPress(.return) {
                     guard !pane.selection.isEmpty else { return .ignored }
@@ -433,8 +447,30 @@ struct FilePaneView: View {
 
 // MARK: - Rows
 
+/// Which metadata columns a pane shows. The name keeps at least
+/// `minimumName` points; owner goes first, then permissions, when it can't.
+struct PaneColumns: Equatable {
+    var owner = true
+    var permissions = true
+
+    static let minimumName: CGFloat = 160
+
+    init(width: CGFloat) {
+        // Before the first layout pass the width is 0: show everything rather
+        // than flash a narrow layout.
+        guard width > 0 else { return }
+        let fixed = Style.listInsetLeading + Style.listInsetTrailing + 24
+            + Style.sizeColumn + Style.dateColumn
+        var room = width - fixed - Self.minimumName
+        permissions = room >= Style.permissionColumn
+        if permissions { room -= Style.permissionColumn }
+        owner = room >= Style.ownerColumn
+    }
+}
+
 private struct ColumnHeader: View {
     @ObservedObject var pane: PaneState
+    let columns: PaneColumns
 
     var body: some View {
         HStack(spacing: 0) {
@@ -443,10 +479,14 @@ private struct ColumnHeader: View {
                                width: Style.sizeColumn, alignment: .trailing)
             ColumnHeaderButton(pane: pane, key: .modified, title: L.columnModified,
                                width: Style.dateColumn)
-            ColumnHeaderButton(pane: pane, key: .owner, title: L.columnOwner,
-                               width: Style.ownerColumn)
-            ColumnHeaderButton(pane: pane, key: .permissions, title: L.columnPermissions,
-                               width: Style.permissionColumn)
+            if columns.owner {
+                ColumnHeaderButton(pane: pane, key: .owner, title: L.columnOwner,
+                                   width: Style.ownerColumn)
+            }
+            if columns.permissions {
+                ColumnHeaderButton(pane: pane, key: .permissions, title: L.columnPermissions,
+                                   width: Style.permissionColumn)
+            }
         }
         .font(Style.columnHeader)
         // Matches the insets `.listStyle(.inset(alternatesRowBackgrounds:))`
@@ -529,6 +569,7 @@ private struct ColumnHeaderButton: View {
 
 private struct FileRow: View {
     let item: FileItem
+    let columns: PaneColumns
 
     private var glyph: FileGlyph.Glyph { FileGlyph.glyph(for: item) }
 
@@ -569,17 +610,21 @@ private struct FileRow: View {
                 .frame(width: Style.dateColumn, alignment: .leading)
                 .foregroundStyle(.secondary)
 
-            Text(item.owner ?? "—")
-                .frame(width: Style.ownerColumn, alignment: .leading)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .foregroundStyle(.secondary)
+            if columns.owner {
+                Text(item.owner ?? "—")
+                    .frame(width: Style.ownerColumn, alignment: .leading)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(.secondary)
+            }
 
-            Text(item.permissionString)
-                .font(Style.rowMono)
-                .lineLimit(1)
-                .frame(width: Style.permissionColumn, alignment: .leading)
-                .foregroundStyle(.tertiary)
+            if columns.permissions {
+                Text(item.permissionString)
+                    .font(Style.rowMono)
+                    .lineLimit(1)
+                    .frame(width: Style.permissionColumn, alignment: .leading)
+                    .foregroundStyle(.tertiary)
+            }
         }
         .font(Style.rowMeta)
         .padding(.vertical, 2)
