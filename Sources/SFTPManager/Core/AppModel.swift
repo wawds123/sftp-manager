@@ -100,6 +100,11 @@ final class AppModel: ObservableObject {
         didSet { savePreferences() }
     }
 
+    /// Kept in step with `Shortcuts.current`, which tooltips and Help read.
+    @Published var shortcuts = ShortcutMap() {
+        didSet { applyShortcuts(); savePreferences() }
+    }
+
     /// Everything a view would have to be rebuilt for: the strings it draws and
     /// the interface font it draws them in. The terminal font is deliberately
     /// absent — it is pushed to the live shell instead of rebuilding the tree.

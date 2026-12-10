@@ -117,7 +117,7 @@ Typing `exit` ends the shell but leaves the screen in place, and `Reopen` starts
 - **Fonts** — Settings › Fonts picks the interface font and its size, and the terminal's font and size,
   separately. Only fixed-pitch families are offered for the terminal, and a Nerd Font family also draws
   the icon glyphs a shell prompt uses. Nothing is bundled; the list is what the Mac already has.
-- **Settings (`⌘,`)** — General (language, theme, accent color, password policy) / Fonts (interface, terminal) /
+- **Settings (`⌘,`)** — General (language, theme, accent color, password policy) / Fonts (interface, terminal) / Shortcuts /
   File Lists (hidden files, default sort, double-click action) / Transfers (clash default, open the
   queue at launch, notify on finish, concurrent requests) / Advanced (edit polling, paths, reset) / About
 
@@ -141,6 +141,8 @@ Typing `exit` ends the shell but leaves the screen in place, and `Reopen` starts
 | `⌃⌘S` | Collapse/expand the sidebar |
 | `⌥⌘T` | Show/hide the transfer list |
 | `⌥⌘S` | Show/hide the terminal |
+
+These are the defaults; Settings › Shortcuts changes or removes any of them except `⌘,`.
 
 `⌘R` refreshes **only the pane you last clicked** — the highlighted border shows which one.
 

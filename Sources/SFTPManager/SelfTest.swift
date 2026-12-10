@@ -23,6 +23,7 @@ enum SelfTest {
         glyphChecks()
         fontChecks()
         accentChecks()
+        shortcutChecks()
         demoChecks()
         localizationChecks()
         dragPayloadChecks()
@@ -429,6 +430,47 @@ enum SelfTest {
             model.removeCustomAccent(orange)
             expectTrue(model.customAccents.isEmpty && model.accent == .standard,
                        "쓰던 색을 지우면 기본 색으로 돌아감")
+        }
+    }
+
+    private static func shortcutChecks() {
+        section("단축키")
+        var map = ShortcutMap()
+        expect(ShortcutAction.allCases.compactMap { map.problem(with: $0.standard, for: $0) }.count, 0,
+               "기본 단축키끼리 겹치지 않고 모두 허용됨")
+        expect(ShortcutAction.remoteParent.standard.label, "⇧⌘↑", "표기 순서는 macOS와 같음")
+        let roundTrip = ShortcutAction.allCases.map(\.standard) + [KeyCombo("$"), KeyCombo("@", [.command, .shift])]
+        expect(roundTrip.map { KeyCombo(stored: $0.stored) }, roundTrip.map(Optional.some), "저장 형식 왕복")
+
+        expect(map.problem(with: KeyCombo("r"), for: .upload), .taken(.refreshActive), "이미 쓰는 키는 거부")
+        expect(map.problem(with: KeyCombo("q"), for: .upload), .reserved, "⌘Q는 거부")
+        expect(map.problem(with: KeyCombo("u", [.control]), for: .upload), .needsCommand, "⌘ 없는 키는 거부")
+
+        map[.upload] = KeyCombo("u")
+        map[.help] = nil
+        expect(ShortcutMap(stored: map.stored), map, "바꾼 키와 없앤 키가 저장 후에도 그대로")
+        expect(map[.help], nil, "없앤 단축키는 비어 있음")
+        expect(map.problem(with: ShortcutAction.upload.standard, for: .download), nil, "비운 키는 다시 쓸 수 있음")
+        map[.upload] = ShortcutAction.upload.standard
+        map[.help] = ShortcutAction.help.standard
+        expectTrue(map.isStandard, "기본값으로 되돌리면 저장할 것이 없음")
+        expectTrue(ShortcutMap(stored: ["upload": "@q", "download": "x", "nope": "@u", "help": "@ab"]).isStandard,
+                   "잘못 저장된 값은 기본값으로")
+
+        func press(_ characters: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags) -> NSEvent {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
+                             context: nil, characters: characters, charactersIgnoringModifiers: characters,
+                             isARepeat: false, keyCode: code)!
+        }
+        MainActor.assumeIsolated {
+            expect(ShortcutRecorder.outcome(of: press("\u{F700}", 126, [.command, .shift, .numericPad, .function])),
+                   .combo(ShortcutAction.remoteParent.standard), "화살표 입력")
+            expect(ShortcutRecorder.outcome(of: press("R", 15, [.command, .shift])),
+                   .combo(ShortcutAction.refreshBoth.standard), "글자 입력")
+            expect(ShortcutRecorder.outcome(of: press("?", 44, [.command, .shift])),
+                   .combo(ShortcutAction.help.standard), "⇧⌘/는 ⌘?로 기록")
+            expect(ShortcutRecorder.outcome(of: press("\u{1B}", 53, [])), nil, "Esc는 취소")
+            expect(ShortcutRecorder.outcome(of: press("\u{7F}", 51, [])), .clear, "Delete는 없애기")
         }
     }
 

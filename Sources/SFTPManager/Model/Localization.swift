@@ -124,10 +124,10 @@ enum L {
           "Downloads it, opens your default editor, and re-uploads on every save")
     }
     static var uploadHelp: String {
-        t("선택한 항목을 업로드합니다 (⌘→)", "Upload the selected items (⌘→)")
+        t("선택한 항목을 업로드합니다", "Upload the selected items") + Shortcuts.suffix(.upload)
     }
     static var downloadHelp: String {
-        t("선택한 항목을 다운로드합니다 (⌘←)", "Download the selected items (⌘←)")
+        t("선택한 항목을 다운로드합니다", "Download the selected items") + Shortcuts.suffix(.download)
     }
     static var localFileDoubleClick: String { t("파일 더블클릭", "Double-click a file") }
 
@@ -501,6 +501,41 @@ enum L {
     }
     static func byteCount(_ bytes: UInt64) -> String {
         t("\(bytes)바이트", bytes == 1 ? "1 byte" : "\(bytes) bytes")
+    }
+
+    static var settingsShortcuts: String { t("단축키", "Shortcuts") }
+    static var shortcutNewConnection: String { t("새 연결", "New connection") }
+    static var shortcutHelp: String { t("도움말", "Help") }
+    static var shortcutRefreshActive: String { t("클릭한 창 새로 고침", "Refresh the clicked pane") }
+    static var shortcutRefreshBoth: String { t("양쪽 새로 고침", "Refresh both panes") }
+    static var shortcutLocalParent: String { t("로컬 상위 폴더", "Local parent folder") }
+    static var shortcutRemoteParent: String { t("원격 상위 폴더", "Remote parent folder") }
+    static var shortcutSidebar: String { t("사이드바 접기/펼치기", "Collapse or expand the sidebar") }
+    static var shortcutTransferList: String { t("전송 목록 열기/닫기", "Show or hide transfers") }
+    static var shortcutTerminal: String { t("터미널 열기/닫기", "Show or hide the terminal") }
+    static var shortcutSettings: String { t("설정", "Settings") }
+    static var shortcutOpenSelection: String { t("선택한 항목 열기", "Open the selected items") }
+    static var shortcutDeleteSelection: String { t("선택한 항목 삭제", "Delete the selected items") }
+    static var shortcutFixed: String { t("바꿀 수 없는 키", "Fixed Keys") }
+    static var shortcutPressKeys: String { t("키를 누르세요", "Press keys") }
+    static var shortcutNone: String { t("없음", "None") }
+    static var shortcutReset: String { t("기본값으로", "Restore Default") }
+    static var shortcutResetAll: String { t("모두 기본값으로", "Restore All Defaults") }
+    static var shortcutHint: String {
+        t("단축키를 클릭하고 새 키를 누르세요. Esc는 취소, Delete(⌫)는 단축키 없애기입니다.",
+          "Click a shortcut and press the new keys. Esc cancels; Delete (⌫) removes the shortcut.")
+    }
+    static var shortcutNeedsCommand: String {
+        t("⌘를 함께 눌러야 합니다.", "Shortcuts have to include ⌘.")
+    }
+    static var shortcutReserved: String {
+        t("macOS가 이미 쓰는 단축키입니다.", "macOS already uses that shortcut.")
+    }
+    static var shortcutUnusable: String {
+        t("단축키로 쓸 수 없는 키입니다.", "That key can't be used in a shortcut.")
+    }
+    static func shortcutTaken(_ action: String) -> String {
+        t("이미 ‘\(action)’에 쓰고 있습니다.", "Already used for “\(action)”.")
     }
 
     static var accentSection: String { t("강조 색", "Accent Color") }

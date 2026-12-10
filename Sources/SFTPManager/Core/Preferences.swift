@@ -45,6 +45,7 @@ enum PreferenceKey {
     static let terminalFontSize = "terminalFontSize"
     static let accent = "accentColorHex"
     static let customAccents = "customAccentHexes"
+    static let shortcuts = "shortcuts"
 }
 
 extension AppModel {
@@ -115,6 +116,8 @@ extension AppModel {
         for accent in (defaults.stringArray(forKey: PreferenceKey.customAccents) ?? []).compactMap(Accent.init(hex:)) {
             addCustomAccent(accent)
         }
+        shortcuts = ShortcutMap(stored: defaults.dictionary(forKey: PreferenceKey.shortcuts) as? [String: String] ?? [:])
+        Shortcuts.current = shortcuts
     }
 
     /// Adds a colour to the list once; the built-in ones are already there.
@@ -154,6 +157,7 @@ extension AppModel {
         // still reaches everyone who never made one.
         set(accent == .standard ? nil : accent.hex, forKey: PreferenceKey.accent, in: defaults)
         defaults.set(customAccents.map(\.hex), forKey: PreferenceKey.customAccents)
+        defaults.set(shortcuts.stored, forKey: PreferenceKey.shortcuts)
     }
 
     /// "Nothing chosen" is the absence of the key, not an empty string, so a
@@ -182,11 +186,17 @@ extension AppModel {
         terminalFontSize = FontPreferences.standard.terminalSize
     }
 
+    func applyShortcuts() {
+        Shortcuts.current = shortcuts
+        if !isLoadingPreferences { refreshMenus() }
+    }
+
     /// Brings the menu bar up to date now.
     ///
     /// SwiftUI rewrites a menu's items only when that menu is about to open.
-    /// Until then an item that has become available would still ignore its key.
-    /// Runs on the next turn, once the commands have been rebuilt.
+    /// Until then the old shortcuts would still work and the new ones would not,
+    /// and an item that has become available would still ignore its key. Runs on
+    /// the next turn, once the commands have been rebuilt from the new values.
     func refreshMenus() {
         guard NSApp != nil else { return }
         DispatchQueue.main.async {
@@ -230,7 +240,7 @@ extension AppModel {
             PreferenceKey.editPollInterval, PreferenceKey.panelHeight,
             PreferenceKey.uiFontFamily, PreferenceKey.uiFontSizeDelta,
             PreferenceKey.terminalFontFamily, PreferenceKey.terminalFontSize,
-            PreferenceKey.accent, PreferenceKey.customAccents,
+            PreferenceKey.accent, PreferenceKey.customAccents, PreferenceKey.shortcuts,
         ] {
             defaults.removeObject(forKey: key)
         }
@@ -247,6 +257,7 @@ extension AppModel {
         transferPanelHeight = nil
         accent = .standard
         customAccents = []
+        shortcuts = ShortcutMap()
         resetFonts()
     }
 

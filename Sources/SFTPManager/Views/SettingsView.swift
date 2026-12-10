@@ -5,7 +5,7 @@ import AppKit
 /// persists it — there is no separate apply step.
 struct SettingsView: View {
     enum Tab: String, CaseIterable {
-        case general, fonts, files, transfers, advanced, about
+        case general, fonts, shortcuts, files, transfers, advanced, about
     }
 
     /// Selectable so each tab can be rendered on its own for review.
@@ -23,6 +23,9 @@ struct SettingsView: View {
             FontSettings()
                 .tabItem { Label(L.settingsFonts, systemImage: "textformat.size") }
                 .tag(Tab.fonts)
+            ShortcutSettings()
+                .tabItem { Label(L.settingsShortcuts, systemImage: "keyboard") }
+                .tag(Tab.shortcuts)
             FileListSettings()
                 .tabItem { Label(L.settingsFileList, systemImage: "list.bullet") }
                 .tag(Tab.files)

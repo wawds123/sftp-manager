@@ -75,9 +75,9 @@ enum HelpBook {
                       t("열 머리글을 누르면 그 기준으로 정렬하고, 다시 누르면 방향이 뒤집힙니다. 폴더는 어떤 기준에서도 파일보다 위에 옵니다.",
                         "Click a column header to sort by it; click again to reverse. Folders stay above files whatever the sort.")),
                 Entry(t("새로 고침", "Refresh"),
-                      t("⌘R은 마지막으로 클릭한 창 하나만 새로 고칩니다. 어느 창인지는 테두리로 표시됩니다. 양쪽을 한꺼번에 하려면 ⇧⌘R입니다.",
-                        "⌘R refreshes only the pane you last clicked — the highlighted border shows which. ⇧⌘R does both."),
-                      shortcut: "⌘R"),
+                      t("마지막으로 클릭한 창 하나만 새로 고칩니다. 어느 창인지는 테두리로 표시됩니다. 양쪽을 한꺼번에 하려면 이동 메뉴의 [양쪽 새로 고침]을 쓰세요.",
+                        "Refreshes only the pane you last clicked — the highlighted border shows which. Refresh Both in the Go menu does the two at once."),
+                      shortcut: Shortcuts.label(.refreshActive)),
                 Entry(t("오른쪽 클릭", "Right-click"),
                       t("빈 곳과 항목 위에서 각각 다른 메뉴가 나옵니다. 대부분의 동작이 여기 모여 있습니다.",
                         "Empty space and items have different context menus, and most actions live there.")),
@@ -86,6 +86,11 @@ enum HelpBook {
     }
 
     // MARK: - Transferring
+
+    private static var sendKeys: String? {
+        let keys = [ShortcutAction.upload, .download].compactMap(Shortcuts.label)
+        return keys.isEmpty ? nil : keys.joined(separator: " / ")
+    }
 
     private static var transferring: Topic {
         Topic(
@@ -96,11 +101,11 @@ enum HelpBook {
                 Entry(t("보내기", "Send"),
                       t("파일을 고르고 각 창 위의 [업로드]·[다운로드] 버튼을 누르거나, 반대편 창으로 끌어다 놓습니다. 폴더를 통째로 옮기면 안쪽 내용까지 따라갑니다.",
                         "Select files and press Upload or Download above the pane, or drag them to the other side. Dropping a folder brings everything inside it."),
-                      shortcut: "⌘→ / ⌘←"),
+                      shortcut: sendKeys),
                 Entry(t("진행 상황", "Progress"),
                       t("아래 [전송] 탭에 진행률과 속도가 나옵니다. 개별 항목은 취소하거나 실패한 뒤 다시 시도할 수 있습니다.",
                         "The Transfers tab at the bottom shows progress and speed. Individual items can be cancelled, or retried after they fail."),
-                      shortcut: "⌥⌘T"),
+                      shortcut: Shortcuts.label(.transferList)),
                 Entry(t("이름이 겹칠 때", "When a name clashes"),
                       t("같은 이름이 이미 있으면 양쪽의 크기·수정일을 나란히 보여주는 창이 뜹니다. 덮어쓰기 / 이름 바꿔 저장 / 건너뛰기 중에 고르고, 남은 항목에도 같은 선택을 적용할 수 있습니다.",
                         "If the name already exists you get a dialog comparing both sizes and dates. Choose Overwrite, Keep Both, or Skip — and optionally apply the same answer to the rest.")),
@@ -152,7 +157,7 @@ enum HelpBook {
                 Entry(t("여는 법", "How to open"),
                       t("아래 [터미널] 탭을 누르거나 툴바의 터미널 아이콘을 누릅니다. 이미 인증된 SSH 연결 위에 채널을 하나 더 여는 것이라 비밀번호를 다시 묻지 않고, 두 번째 접속으로도 잡히지 않습니다.",
                         "Click the Terminal tab at the bottom or the toolbar icon. It opens a second channel on the SSH connection you already authenticated, so there's no second password prompt and no second login on the server."),
-                      shortcut: "⌥⌘S"),
+                      shortcut: Shortcuts.label(.terminal)),
                 Entry(t("터미널을 창 위치로", "Move Terminal to Pane"),
                       t("오른쪽 창이 보고 있는 폴더로 셸을 cd 합니다. 쓰다 만 입력이 있으면 지우고 보내므로 명령이 붙어서 실행되지 않습니다 — 지워진 줄은 Ctrl-Y로 되살릴 수 있습니다.",
                         "cd's the shell to the folder the remote pane is showing. A half-typed line is cleared first so nothing gets concatenated — Ctrl-Y brings it back.")),
@@ -180,19 +185,11 @@ enum HelpBook {
             symbol: "keyboard",
             title: t("단축키", "Shortcuts"),
             entries: [
-                Entry(nil, t("새 연결", "New connection"), shortcut: "⌘N"),
-                Entry(nil, t("설정", "Settings"), shortcut: "⌘,"),
-                Entry(nil, t("도움말 (이 창)", "Help (this window)"), shortcut: "⌘?"),
-                Entry(nil, t("클릭한 창 새로 고침", "Refresh the clicked pane"), shortcut: "⌘R"),
-                Entry(nil, t("양쪽 새로 고침", "Refresh both panes"), shortcut: "⇧⌘R"),
-                Entry(nil, t("로컬 상위 폴더", "Local parent folder"), shortcut: "⌘↑"),
-                Entry(nil, t("원격 상위 폴더", "Remote parent folder"), shortcut: "⇧⌘↑"),
-                Entry(nil, t("업로드", "Upload"), shortcut: "⌘→"),
-                Entry(nil, t("다운로드", "Download"), shortcut: "⌘←"),
-                Entry(nil, t("사이드바 접기/펼치기", "Collapse or expand the sidebar"), shortcut: "⌃⌘S"),
-                Entry(nil, t("전송 목록 열기/닫기", "Show or hide transfers"), shortcut: "⌥⌘T"),
-                Entry(nil, t("터미널 열기/닫기", "Show or hide the terminal"), shortcut: "⌥⌘S"),
-            ]
+                Entry(nil, t("설정 > 단축키에서 원하는 키로 바꿀 수 있습니다(설정 ⌘, 제외).",
+                             "Any of these except ⌘, can be changed in Settings ▸ Shortcuts.")),
+            ] + ShortcutAction.allCases.map {
+                Entry(nil, $0.title, shortcut: Shortcuts.label($0) ?? "—")
+            } + [Entry(nil, L.shortcutSettings, shortcut: "⌘,")]
         )
     }
 

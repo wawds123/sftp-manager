@@ -24,27 +24,27 @@ struct SFTPManagerApp: App {
             }
             CommandGroup(replacing: .newItem) {
                 Button(L.menuNewConnection) { model.newConnection() }
-                    .keyboardShortcut("n", modifiers: .command)
+                    .keyboardShortcut(model.shortcuts[.newConnection]?.keyboardShortcut)
             }
             CommandMenu(L.menuGo) {
                 Button(L.menuLocalParent) { model.goUp(.local) }
-                    .keyboardShortcut(.upArrow, modifiers: [.command])
+                    .keyboardShortcut(model.shortcuts[.localParent]?.keyboardShortcut)
                 Button(L.menuRemoteParent) { model.goUp(.remote) }
-                    .keyboardShortcut(.upArrow, modifiers: [.command, .shift])
+                    .keyboardShortcut(model.shortcuts[.remoteParent]?.keyboardShortcut)
                 Divider()
-                // ⌘R follows the pane the user last clicked into; the title
+                // Refresh follows the pane the user last clicked into; the title
                 // names it so the menu says which one will reload.
                 Button(L.menuRefreshActive(model.activePane.title)) { model.refreshActivePane() }
-                    .keyboardShortcut("r", modifiers: [.command])
+                    .keyboardShortcut(model.shortcuts[.refreshActive]?.keyboardShortcut)
                 Button(L.menuRefreshBoth) { model.refreshBothPanes() }
-                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .keyboardShortcut(model.shortcuts[.refreshBoth]?.keyboardShortcut)
             }
             CommandMenu(L.transfers) {
                 Button(L.upload) { model.startTransfer(direction: .upload, items: model.local.selectedItems) }
-                    .keyboardShortcut(.rightArrow, modifiers: [.command])
+                    .keyboardShortcut(model.shortcuts[.upload]?.keyboardShortcut)
                     .disabled(model.local.selection.isEmpty)
                 Button(L.download) { model.startTransfer(direction: .download, items: model.remote.selectedItems) }
-                    .keyboardShortcut(.leftArrow, modifiers: [.command])
+                    .keyboardShortcut(model.shortcuts[.download]?.keyboardShortcut)
                     .disabled(model.remote.selection.isEmpty)
                 Divider()
                 Picker(L.doubleClickLabel, selection: $model.localDoubleClickAction) {
@@ -57,7 +57,7 @@ struct SFTPManagerApp: App {
                 Button(model.sidebarCollapsed ? L.expandSidebar : L.collapseSidebar) {
                     withAnimation(.snappy(duration: 0.2)) { model.sidebarCollapsed.toggle() }
                 }
-                .keyboardShortcut("s", modifiers: [.command, .control])
+                .keyboardShortcut(model.shortcuts[.sidebar]?.keyboardShortcut)
                 Divider()
                 Button(L.transferList) {
                     if model.showBottomPanel && model.bottomTab == .transfers {
@@ -67,14 +67,14 @@ struct SFTPManagerApp: App {
                         model.bottomTab = .transfers
                     }
                 }
-                .keyboardShortcut("t", modifiers: [.command, .option])
+                .keyboardShortcut(model.shortcuts[.transferList]?.keyboardShortcut)
                 Button(L.terminal) { model.toggleTerminal() }
-                    .keyboardShortcut("s", modifiers: [.command, .option])
+                    .keyboardShortcut(model.shortcuts[.terminal]?.keyboardShortcut)
                     .disabled(!model.status.isConnected)
             }
             CommandGroup(replacing: .help) {
                 Button(L.menuHelp) { openWindow(id: "help") }
-                    .keyboardShortcut("?", modifiers: .command)
+                    .keyboardShortcut(model.shortcuts[.help]?.keyboardShortcut)
             }
         }
 
