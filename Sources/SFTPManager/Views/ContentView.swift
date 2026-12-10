@@ -4,7 +4,6 @@ struct ContentView: View {
     @EnvironmentObject private var model: AppModel
     /// Width of the open sidebar; the folded rail has a fixed width.
     @State private var sidebarWidth: CGFloat = 220
-    @State private var dragStartWidth: CGFloat?
 
     private static let sidebarRange: ClosedRange<CGFloat> = 190...320
 
@@ -25,18 +24,15 @@ struct ContentView: View {
 
             GeometryReader { proxy in
                 VStack(spacing: 0) {
-                    HSplitView {
-                        FilePaneView(pane: model.local)
-                            .frame(minWidth: 320)
-                        FilePaneView(pane: model.remote)
-                            .frame(minWidth: 320)
-                    }
+                    FilePanes(width: proxy.size.width)
 
                     if model.showBottomPanel {
                         ResizableBottomPanel(available: proxy.size.height)
                     }
                 }
             }
+            // The same gap the sidebar keeps from the window's left edge.
+            .padding(.trailing, 8)
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .toolbar { toolbarContent }
@@ -72,21 +68,10 @@ struct ContentView: View {
 
     /// A thin strip on the sidebar's right edge that drags its width.
     private var sidebarResizeEdge: some View {
-        Color.clear
-            .frame(width: 6)
-            .contentShape(Rectangle())
-            .pointerStyle(.frameResize(position: .trailing))
-            .gesture(
-                DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                    .onChanged { value in
-                        let start = dragStartWidth ?? sidebarWidth
-                        dragStartWidth = start
-                        let target = start + value.translation.width
-                        sidebarWidth = min(max(target, Self.sidebarRange.lowerBound),
-                                           Self.sidebarRange.upperBound)
-                    }
-                    .onEnded { _ in dragStartWidth = nil }
-            )
+        WidthHandle(currentWidth: { sidebarWidth }) { target in
+            sidebarWidth = min(max(target, Self.sidebarRange.lowerBound), Self.sidebarRange.upperBound)
+        }
+        .frame(width: 6)
     }
 
     private var connectionStatusItem: some ToolbarContent {
@@ -187,6 +172,39 @@ struct ContentView: View {
                     Label(L.disconnect, systemImage: "bolt.slash")
                 }
             }
+        }
+    }
+}
+
+/// The local and remote panes side by side, with a boundary that can be dragged.
+///
+/// Not an `HSplitView`: that always draws a line between the two, up behind the
+/// title bar as well, and the active pane's outline already tells them apart.
+private struct FilePanes: View {
+    @EnvironmentObject private var model: AppModel
+    let width: CGFloat
+
+    /// The local pane's share, so both panes grow and shrink with the window.
+    @State private var share: CGFloat = 0.5
+
+    private static let minimum: CGFloat = 320
+
+    private func clamped(_ local: CGFloat) -> CGFloat {
+        max(0, min(max(local, Self.minimum), width - Self.minimum))
+    }
+
+    var body: some View {
+        let local = clamped((width * share).rounded())
+        HStack(spacing: 0) {
+            FilePaneView(pane: model.local)
+                .frame(width: local)
+            FilePaneView(pane: model.remote)
+                .frame(maxWidth: .infinity)
+        }
+        .overlay(alignment: .leading) {
+            WidthHandle(currentWidth: { local }) { share = clamped($0) / max(width, 1) }
+                .frame(width: 8)
+                .offset(x: local - 4)
         }
     }
 }

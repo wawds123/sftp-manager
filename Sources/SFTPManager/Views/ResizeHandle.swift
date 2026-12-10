@@ -106,3 +106,53 @@ final class ResizeHandleView: NSView {
         }
     }
 }
+
+/// An invisible strip that drags the width of what is on its left: the sidebar,
+/// and the local pane.
+///
+/// In AppKit like `ResizeHandle`: it lies over the edges of lists, which are
+/// AppKit views themselves, and has to get the mouse before they do.
+struct WidthHandle: NSViewRepresentable {
+    /// Width at the moment the drag starts.
+    var currentWidth: () -> CGFloat
+    /// Target width for this drag position, before clamping.
+    var onDrag: (CGFloat) -> Void
+
+    func makeNSView(context: Context) -> WidthHandleView { WidthHandleView() }
+
+    func updateNSView(_ view: WidthHandleView, context: Context) {
+        view.currentWidth = currentWidth
+        view.onDrag = onDrag
+    }
+}
+
+final class WidthHandleView: NSView {
+    var currentWidth: () -> CGFloat = { 0 }
+    var onDrag: (CGFloat) -> Void = { _ in }
+
+    private var anchor: (x: CGFloat, width: CGFloat)?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.activeInKeyWindow, .inVisibleRect, .cursorUpdate],
+            owner: self
+        ))
+    }
+
+    override func cursorUpdate(with event: NSEvent) { NSCursor.resizeLeftRight.set() }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeLeftRight) }
+
+    override func mouseDown(with event: NSEvent) {
+        anchor = (event.locationInWindow.x, currentWidth())
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let anchor else { return }
+        onDrag(anchor.width + event.locationInWindow.x - anchor.x)
+    }
+
+    override func mouseUp(with event: NSEvent) { anchor = nil }
+}

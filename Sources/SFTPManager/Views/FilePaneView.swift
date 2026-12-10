@@ -461,7 +461,7 @@ struct PaneColumns: Equatable {
     var owner = true
     var permissions = true
 
-    static let minimumName: CGFloat = 160
+    static let minimumName: CGFloat = 150
 
     init(width: CGFloat) {
         // Before the first layout pass the width is 0: show everything rather
