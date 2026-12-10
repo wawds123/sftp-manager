@@ -63,6 +63,26 @@ if [ "$CONFIG" = "release" ]; then
     echo "▸ strip: $((BEFORE / 1048576))MB → $((AFTER / 1048576))MB"
 fi
 
+# Swift's Span support library is part of macOS only from 26 on. Without a copy
+# in the bundle the app finds it here through the toolchain's own folder, and on
+# a macOS 15 machine without developer tools the Intel slice does not launch.
+if otool -L "$TARGET" | grep -q '@rpath/libswiftCompatibilitySpan.dylib'; then
+    SPAN=""
+    while read -r dir; do
+        case "$dir" in
+            /usr/lib/swift|@*) continue ;;
+        esac
+        [ -f "$dir/libswiftCompatibilitySpan.dylib" ] && SPAN="$dir/libswiftCompatibilitySpan.dylib"
+        # Once per slice; a path the linker added is in both.
+        install_name_tool -delete_rpath "$dir" "$TARGET" 2>/dev/null
+    done < <(otool -l "$TARGET" | awk '/LC_RPATH/ {r=1} r && $1 == "path" {print $2; r=0}' | sort -u)
+    [ -n "$SPAN" ] || { echo "libswiftCompatibilitySpan.dylib not found in the toolchain" >&2; exit 1; }
+    mkdir -p "$APP/Contents/Frameworks"
+    cp "$SPAN" "$APP/Contents/Frameworks/"
+    install_name_tool -add_rpath @executable_path/../Frameworks "$TARGET" 2>/dev/null
+    echo "▸ bundled libswiftCompatibilitySpan.dylib"
+fi
+
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
