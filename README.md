@@ -4,7 +4,7 @@
 
 ![macOS](https://img.shields.io/badge/macOS-15%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-6.x-F05138?logo=swift&logoColor=white)
-![Version](https://img.shields.io/badge/version-0.0.1%20pre--release-orange)
+![Version](https://img.shields.io/badge/version-0.0.2%20pre--release-orange)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 ![UI](https://img.shields.io/badge/UI-한국어%20·%20English-8A2BE2)
 
@@ -159,7 +159,7 @@
 ## 🧰 개발 및 빌드
 
 **소스에서 빌드하는 것이 권장 설치 방법입니다.** 편의를 위해
-[0.0.1 미리보기 빌드](https://github.com/wawds123/sftp-manager/releases/tag/v0.0.1)(유니버설, 8.9MB)를
+[0.0.2 미리보기 빌드](https://github.com/wawds123/sftp-manager/releases/tag/v0.0.2)(유니버설, 9.2MB)를
 올려 두긴 했지만, 공증이 아닌 ad-hoc 서명이라 내려받으면 macOS가 격리해서 손으로 풀어줘야 합니다
 (→ [macOS 주의사항](#macos)). 직접 빌드하면 그 과정이 아예 없습니다.
 
