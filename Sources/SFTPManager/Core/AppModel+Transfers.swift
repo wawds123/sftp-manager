@@ -266,7 +266,16 @@ extension AppModel {
     }
 
     private func run(_ id: UUID) async {
-        guard let session, let index = transfers.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = transfers.firstIndex(where: { $0.id == id }) else { return }
+        guard let session else {
+            // It has to leave the queue: the worker takes the first queued item
+            // each time round, and would take this one forever.
+            let outcome = TransferState.failed(Self.describe(SFTPSessionError.notConnected))
+            transfers[index].state = outcome
+            transfers[index].finishedAt = Date()
+            noteTransferFinished(id, state: outcome)
+            return
+        }
         let item = transfers[index]
         transfers[index].state = .running
         transfers[index].startedAt = Date()

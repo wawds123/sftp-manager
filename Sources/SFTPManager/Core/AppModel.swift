@@ -8,6 +8,8 @@ enum ConnectionStatus: Equatable {
     case connecting(String)
     case connected(String)
     case failed(String)
+    /// The server or the network ended a connection that was up.
+    case lost
 
     var isConnected: Bool { if case .connected = self { return true }; return false }
     var isBusy: Bool { if case .connecting = self { return true }; return false }
@@ -136,6 +138,14 @@ final class AppModel: ObservableObject {
     @Published var hostKeyRequest: HostKeyRequest?
 
     var session: SFTPSession?
+    /// Where to pick up again after a connection dropped on its own.
+    struct LostConnection: Equatable {
+        let id: UUID
+        let remotePath: String
+    }
+    @Published private(set) var lostConnection: LostConnection?
+    /// Only the self-test points this anywhere else.
+    var knownHostsPath = KnownHosts.defaultPath
     // `--demo` swaps in a scratch file, so a stray save in that mode cannot
     // touch the real server list.
     let store = Demo.isOn ? ConnectionStore.scratch() : ConnectionStore()
@@ -223,7 +233,10 @@ final class AppModel: ObservableObject {
 
     /// Secrets are never persisted, so anything the connection needs is asked
     /// for here and handed straight to the session attempt.
-    func connect(_ connection: Connection) {
+    ///
+    /// `resuming` is set when a dropped connection is being restored: the ended
+    /// terminal then stays on screen until there is a new one to replace it.
+    func connect(_ connection: Connection, resuming lost: LostConnection? = nil) {
         switch connection.authMethod {
         case .password:
             promptRequest = PromptRequest(
@@ -234,13 +247,13 @@ final class AppModel: ObservableObject {
                 confirmTitle: L.connect,
                 isSecret: true
             ) { [weak self] secret in
-                self?.performConnect(connection, secret: secret)
+                self?.performConnect(connection, secret: secret, resuming: lost)
             }
 
         case .privateKey, .agentKeyFile:
             // Only encrypted keys need a passphrase; plain ones connect straight away.
             guard OpenSSHKeyInspector.isEncrypted(atPath: connection.privateKeyPath) else {
-                performConnect(connection, secret: nil)
+                performConnect(connection, secret: nil, resuming: lost)
                 return
             }
             promptRequest = PromptRequest(
@@ -251,42 +264,53 @@ final class AppModel: ObservableObject {
                 confirmTitle: L.connect,
                 isSecret: true
             ) { [weak self] secret in
-                self?.performConnect(connection, secret: secret)
+                self?.performConnect(connection, secret: secret, resuming: lost)
             }
         }
     }
 
-    private func performConnect(_ connection: Connection, secret: String?) {
+    private func performConnect(_ connection: Connection, secret: String?, resuming lost: LostConnection?) {
         connectTask?.cancel()
-        disconnect()
+        if lost == nil { disconnect() } else { dropSession() }
         status = .connecting(connection.displayName)
         let depth = pipelineDepth
+        let knownHosts = knownHostsPath
         connectTask = Task { [weak self] in
             do {
                 let session = try await SFTPSession.connect(
                     connection,
                     secret: secret,
+                    knownHostsPath: knownHosts,
                     pipelineDepth: depth
                 )
                 guard let self, !Task.isCancelled else {
                     await session.disconnect()
                     return
                 }
+                self.lostConnection = nil
                 self.session = session
                 self.activeConnectionID = connection.id
                 self.status = .connected(connection.displayName)
-                let start = connection.remoteStartPath.trimmingCharacters(in: .whitespaces)
+                let start = lost?.remotePath ?? connection.remoteStartPath.trimmingCharacters(in: .whitespaces)
                 let home = session.homePath
                 self.remote.setPath(start.isEmpty ? home : start, record: false)
                 self.remote.resetHistory()
-                if !connection.localStartPath.isEmpty {
+                await session.onDisconnect { [weak self, weak session] in
+                    Task { @MainActor in
+                        guard let self, let session else { return }
+                        self.connectionLost(session)
+                    }
+                }
+                // The terminal was what asked for the connection.
+                if lost != nil { self.openTerminal() }
+                if lost == nil, !connection.localStartPath.isEmpty {
                     self.local.setPath(connection.localStartPath)
                     await self.refresh(.local)
                 }
                 await self.refresh(.remote)
                 // Left on the terminal tab from a previous session: open the
                 // shell now rather than sitting on the placeholder.
-                if self.bottomTab == .terminal {
+                if lost == nil, self.bottomTab == .terminal {
                     self.openTerminal()
                 }
             } catch let hostKey as HostKeyError {
@@ -295,7 +319,7 @@ final class AppModel: ObservableObject {
                 // Nothing was sent to the server: the key is checked during key
                 // exchange, before authentication.
                 self.hostKeyRequest = HostKeyRequest(error: hostKey) { [weak self] in
-                    self?.trustHostKey(hostKey, connection: connection, secret: secret)
+                    self?.trustHostKey(hostKey, connection: connection, secret: secret, resuming: lost)
                 }
             } catch {
                 guard let self, !Task.isCancelled else { return }
@@ -307,7 +331,9 @@ final class AppModel: ObservableObject {
 
     /// Records the server's key in `~/.ssh/known_hosts`, then retries. Only
     /// reached after the user confirmed the fingerprint.
-    private func trustHostKey(_ error: HostKeyError, connection: Connection, secret: String?) {
+    private func trustHostKey(
+        _ error: HostKeyError, connection: Connection, secret: String?, resuming lost: LostConnection?
+    ) {
         do {
             if error.kind == .changed {
                 try KnownHosts.removeEntries(
@@ -322,7 +348,7 @@ final class AppModel: ObservableObject {
             alertMessage = L.knownHostsWriteFailed(Self.describe(error))
             return
         }
-        performConnect(connection, secret: secret)
+        performConnect(connection, secret: secret, resuming: lost)
     }
 
     func disconnect() {
@@ -332,6 +358,26 @@ final class AppModel: ObservableObject {
         shell?.close()
         shell = nil
         bottomTab = .transfers
+        lostConnection = nil
+        dropSession()
+    }
+
+    /// The connection ended without anyone here asking for it.
+    ///
+    /// Nothing used to notice: the window went on saying "connected", and
+    /// reopening the terminal tried to start a channel on a closed connection.
+    /// The ended shell is left alone, with its scrollback.
+    func connectionLost(_ ended: SFTPSession) {
+        // Also called when the user disconnects, or moves to another server.
+        guard let session, session === ended, let id = activeConnectionID else { return }
+        lostConnection = LostConnection(id: id, remotePath: remote.path)
+        shell?.connectionLost()
+        dropSession()
+        status = .lost
+    }
+
+    /// Lets go of the connection and everything read through it.
+    private func dropSession() {
         transferWorker?.cancel()
         transferWorker = nil
         if let session {
@@ -408,6 +454,18 @@ final class AppModel: ObservableObject {
             self.shell?.close()
             self.shell = shell
         }
+    }
+
+    /// The ended terminal's button: a new shell if the connection is still up,
+    /// otherwise the connection first. That may ask for the password again,
+    /// since it is never kept.
+    func reopenTerminal() {
+        guard !status.isConnected, let lost = lostConnection,
+              let connection = connections.first(where: { $0.id == lost.id }) else {
+            openTerminal()
+            return
+        }
+        connect(connection, resuming: lost)
     }
 
     /// Switching to the terminal tab starts the shell, the way clicking the

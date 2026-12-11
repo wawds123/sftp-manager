@@ -279,7 +279,14 @@ final class ShellSession: NSObject, ObservableObject, TerminalViewDelegate {
         idleTimer = nil
         writer = nil
         state = .closed(error)
-        view.feed(text: "\r\n[" + (error.map { L.shellErrorBanner($0) } ?? L.shellDisconnectedBanner) + "]\r\n")
+        view.feed(text: "\r\n[" + (error.map { $0 == L.shellConnectionLost ? $0 : L.shellErrorBanner($0) } ?? L.shellDisconnectedBanner) + "]\r\n")
+    }
+
+    /// The connection under this shell is gone.
+    func connectionLost() {
+        finish(error: L.shellConnectionLost)
+        task?.cancel()
+        task = nil
     }
 
     /// Cancels the read loop, which unwinds `withPTY` and closes the channel.

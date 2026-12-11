@@ -169,6 +169,13 @@ actor SFTPSession {
 
     var isActive: Bool { sftp.isActive }
 
+    /// Calls `handler` once the connection is gone, whoever ended it.
+    func onDisconnect(_ handler: @escaping @Sendable () -> Void) {
+        client.onDisconnect(perform: handler)
+        // It may have gone before there was anyone to tell.
+        if !client.isConnected { handler() }
+    }
+
     /// The live SSH connection, boxed so it can leave the actor.
     ///
     /// The shell panel opens a second channel on this same connection rather

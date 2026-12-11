@@ -240,7 +240,7 @@ struct ConnectionStatusLabel: View {
         switch status {
         case .connected: return .green
         case .connecting: return .orange
-        case .failed: return .red
+        case .failed, .lost: return .red
         case .disconnected: return .secondary
         }
     }
@@ -251,6 +251,7 @@ struct ConnectionStatusLabel: View {
         case .connecting(let name): return L.connecting(name)
         case .connected(let name): return name
         case .failed: return L.connectionFailed
+        case .lost: return L.connectionLost
         }
     }
 

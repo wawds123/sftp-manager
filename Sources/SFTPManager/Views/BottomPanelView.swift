@@ -152,8 +152,14 @@ private struct TerminalActions: View {
             Text(L.sessionEnded)
                 .font(Style.caption)
                 .foregroundStyle(.secondary)
-            Button(L.reopen) { model.openTerminal() }
-                .disabled(!model.status.isConnected)
+            if model.lostConnection == nil {
+                Button(L.reopen) { model.reopenTerminal() }
+                    .disabled(!model.status.isConnected)
+            } else {
+                Button(L.reconnect) { model.reopenTerminal() }
+                    .disabled(model.status.isBusy)
+                    .help(L.reconnectHelp)
+            }
             Button(L.clearSession) { model.closeTerminal() }
                 .help(L.clearSessionHelp)
         }

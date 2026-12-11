@@ -92,6 +92,7 @@ finishes and the output falls quiet. `Move Terminal to Pane` / `Move Pane to Ter
 the second one only uses a location the shell **volunteered** (an OSC 7 report, or failing that the
 `user@host:path` in its window title) — no command is ever typed into your terminal to find out.
 Typing `exit` ends the shell but leaves the screen in place, and `Reopen` starts a new one.
+If the connection itself was lost, `Reconnect` brings that back first.
 
 ### 🔐 Security
 

@@ -1113,6 +1113,67 @@ enum SelfTest {
         }
 
         await session.disconnect()
+        await lostConnectionChecks(server, connection: connection, knownHosts: knownHosts)
+    }
+
+    /// The server ends the connection under a running terminal, and the
+    /// terminal's button has to bring both back.
+    @MainActor
+    private static func lostConnectionChecks(_ server: ServerArguments, connection: Connection, knownHosts: String) async {
+        section("끊긴 연결")
+        // Demo mode keeps the real server list and settings out of this, but is
+        // only wanted while the model is built: it also fakes every refresh.
+        Demo.isOn = true
+        let model = AppModel()
+        Demo.isOn = false
+        model.shell = nil
+        model.transfers = []
+        model.knownHostsPath = knownHosts
+        model.connections = [connection]
+
+        func connect(_ start: () -> Void) {
+            start()
+            // Answers the password sheet, when this server needs one.
+            if let prompt = model.promptRequest {
+                model.promptRequest = nil
+                prompt.action(server.secret ?? "")
+            }
+        }
+        connect { model.disconnect(); model.connect(connection) }
+        guard await waitUntil(seconds: 20, { model.status.isConnected && !model.remote.items.isEmpty }) else {
+            checks += 1; failures += 1
+            print("  ✗ 연결되지 않음 (\(model.status))")
+            return
+        }
+        model.remote.setPath("/tmp", record: false)
+        model.openTerminal()
+        expectTrue(await waitUntil(seconds: 15, { model.shell?.state == .running }), "터미널이 열림")
+        let first = model.shell
+
+        // The shell's parent is the server process holding this connection.
+        first?.run("kill -9 $PPID")
+        expectTrue(await waitUntil(seconds: 15, { model.status == .lost }), "서버가 끊으면 연결 끊김으로 표시")
+        expectTrue(first?.state.isClosed == true && model.shell === first, "끝난 터미널 화면은 그대로 남음")
+        expect(model.lostConnection?.remotePath, "/tmp", "보던 폴더를 기억")
+
+        // A transfer still in the queue must fail, not spin the main thread.
+        model.transfers = [TransferItem(direction: .download, displayName: "x", source: "/x", destination: "/x", total: 1)]
+        model.pumpTransfers()
+        expectTrue(await waitUntil(seconds: 5, { model.transfers.first?.state.isFinished == true }),
+                   "연결이 없으면 대기 중인 전송은 실패로 끝남")
+
+        connect { model.reopenTerminal() }
+        expectTrue(model.shell === first, "다시 연결하는 동안에도 이전 화면 유지")
+        expectTrue(await waitUntil(seconds: 20, { model.shell !== first && model.shell?.state == .running }),
+                   "다시 연결을 누르면 새 터미널이 열림")
+        expectTrue(model.status.isConnected && model.lostConnection == nil, "연결 상태도 돌아옴")
+        expect(model.remote.path, "/tmp", "보던 폴더로 돌아옴")
+
+        // Ending it on purpose is not losing it.
+        model.disconnect()
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        expect(model.status, .disconnected, "직접 끊은 연결은 끊김으로 표시하지 않음")
+        expectTrue(model.lostConnection == nil, "직접 끊으면 다시 연결할 대상도 없음")
     }
 
     /// Opens a real PTY on the same connection the file checks used, which is

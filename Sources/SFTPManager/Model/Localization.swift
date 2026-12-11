@@ -201,6 +201,7 @@ enum L {
     }
     static var passphrase: String { t("키 암호", "Passphrase") }
     static func connecting(_ name: String) -> String { t("\(name) 연결 중…", "Connecting to \(name)…") }
+    static var connectionLost: String { t("연결 끊김", "Connection lost") }
     static var connectionFailed: String { t("연결 실패", "Connection failed") }
     static func connectFailedMessage(_ name: String, _ reason: String) -> String {
         t("\(name)에 연결하지 못했습니다.\n\n\(reason)",
@@ -440,6 +441,11 @@ enum L {
     static var closeSession: String { t("세션 닫기", "Close Session") }
     static var sessionEnded: String { t("세션 종료됨", "Session ended") }
     static var reopen: String { t("다시 열기", "Reopen") }
+    static var reconnect: String { t("다시 연결", "Reconnect") }
+    static var reconnectHelp: String {
+        t("서버에 다시 연결하고 보던 폴더에서 터미널을 엽니다.",
+          "Connects to the server again and opens a terminal in the folder you were in.")
+    }
     static var clearSession: String { t("정리", "Clear") }
     static var clearSessionHelp: String {
         t("끝난 세션의 내용을 지우고 전송 탭으로 돌아갑니다.",
@@ -447,6 +453,7 @@ enum L {
     }
     static var collapsePanel: String { t("패널 접기", "Collapse panel") }
     static var shellDisconnectedBanner: String { t("세션 종료", "session ended") }
+    static var shellConnectionLost: String { t("서버와의 연결이 끊어졌습니다", "the connection to the server was lost") }
     static func shellErrorBanner(_ reason: String) -> String {
         t("연결이 끊어졌습니다: \(reason)", "disconnected: \(reason)")
     }
