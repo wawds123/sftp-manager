@@ -31,8 +31,9 @@ struct ContentView: View {
                     }
                 }
             }
-            // The same gap the sidebar keeps from the window's left edge.
+            // The same gaps the sidebar keeps from the window's edges.
             .padding(.trailing, 8)
+            .padding(.bottom, 8)
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .toolbar { toolbarContent }
